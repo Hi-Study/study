@@ -18,7 +18,8 @@ import { cls, headlineOf } from "@/core/3-place/home";
 import { splitBlocks } from "@/core/0-collect/content";
 import { requireUser } from "@/core/shared/auth";
 import { getArticle } from "@/core/shared/db";
-import type { ReadingGuide } from "@/core/shared/types";
+import { pointsOf, type ReadingGuide } from "@/core/shared/types";
+import { TrackView } from "@/components/common/TrackView";
 
 /**
  * 2026-10-15 상세 화면 정리 — 핵심 내용 · 결론부터 말하면 · 기획자 관점 보기 · 더 들어가 볼까요? · 원문에서 짚어 볼 문장은
@@ -56,12 +57,12 @@ export default async function ArticlePage({ params }: PageProps<"/articles/[id]"
   );
   const concepts = l?.concepts ?? [];
   const tools = l?.tools ?? [];
-  // 한눈에 보기 · 기획 포인트 — 글 상세 요약(overview)이 있으면 그것으로, 없으면 가이드의 lead·points 로
+  // 한눈에 보기(overview) · 기획 포인트(points) — 글 상세 요약이 있으면 그것으로, 없으면 예전 가이드(reading_guide)의 lead·points 로
   const o = l?.overview;
   const digest: ReadingGuide | null = o
     ? {
         lead: { what: o.what, why: o.why, how: o.actions, soWhat: o.results },
-        points: o.takeaways,
+        points: pointsOf(l),
         sections: a.guide?.sections ?? [],
         terms: a.guide?.terms ?? [],
       }
@@ -119,10 +120,21 @@ export default async function ArticlePage({ params }: PageProps<"/articles/[id]"
           <p className="mt-4 flex items-center gap-1.5 text-sm text-ink-3">
             <span className="text-brand">✦</span> AI가 원문을 분석해서 정리했어요 · {l.readingTime}분
           </p>
-          {/* 경험 태그는 결론 영역을 숨겨도 늘 보이게 — 원래 BEFORE → AFTER 아래에 있던 칩 */}
-          {experience && (
-            <div className="mt-3 flex flex-wrap gap-1.5">
-              <span className="rounded-full bg-brand-soft px-3 py-1 text-sm font-semibold text-brand">{experience}</span>
+          {/* 경험 칩 + 태그 — 태그를 누르면 피드에서 그 태그 글만(피드 태그 필터와 같은 주소). 검색도 태그를 기준으로 찾는다 */}
+          {(experience || l.tags.length > 0) && (
+            <div className="mt-3 flex flex-wrap items-center gap-1.5">
+              {experience && (
+                <span className="rounded-full bg-brand-soft px-3 py-1 text-sm font-semibold text-brand">{experience}</span>
+              )}
+              {l.tags.map((t) => (
+                <Link
+                  key={t}
+                  href={`/feed?tag=${encodeURIComponent(t)}`}
+                  className="rounded-full border border-line bg-surface px-3 py-1 text-sm text-ink-2 transition hover:border-ink-3 hover:text-ink"
+                >
+                  #{t}
+                </Link>
+              ))}
             </div>
           )}
         </>
@@ -141,7 +153,7 @@ export default async function ArticlePage({ params }: PageProps<"/articles/[id]"
       */}
       {(concepts.length > 0 || tools.length > 0) && (
         <div className="mt-5">
-          <DetailCard eyebrow="BEFORE READING" ga="before_reading" title="읽기 전에 알아두면 좋은 개념" desc="이 글을 따라가는 데 꼭 필요한 개념만 골랐어요.">
+          <DetailCard eyebrow="CONCEPTS" ga="concepts" title="읽기 전에 알아두면 좋은 개념" desc="이 글을 따라가는 데 꼭 필요한 개념만 골랐어요.">
             {concepts.length > 0 && (
               <ul className="grid gap-3">
                 {concepts.map((x) => (
@@ -157,7 +169,11 @@ export default async function ArticlePage({ params }: PageProps<"/articles/[id]"
             )}
             {/* 사내 도구 — 외부 서비스인지 사내 전용인지 헷갈릴 이름만. 개념 칸보다 가볍게 */}
             {tools.length > 0 && (
-              <div className={concepts.length > 0 ? "mt-5 border-t border-line pt-4" : ""}>
+              <TrackView
+                event="content_section_view"
+                params={{ content_section: "tools" }}
+                className={concepts.length > 0 ? "mt-5 border-t border-line pt-4" : ""}
+              >
                 <h3 className="text-xs font-bold text-ink-3">글에 나온 사내 도구</h3>
                 <ul className="mt-2 space-y-1.5">
                   {tools.map((t) => (
@@ -166,7 +182,7 @@ export default async function ArticlePage({ params }: PageProps<"/articles/[id]"
                     </li>
                   ))}
                 </ul>
-              </div>
+              </TrackView>
             )}
           </DetailCard>
         </div>
@@ -175,7 +191,7 @@ export default async function ArticlePage({ params }: PageProps<"/articles/[id]"
       {/* 기획 포인트 — 원래 한눈에 보기 박스 안에 있던 것을 글을 다 읽은 뒤의 자리(개념 다음)로 옮겼다 */}
       {digest && digest.points.length > 0 && (
         <div className="mt-5">
-          <DetailCard eyebrow="TAKEAWAYS" ga="takeaways" title="읽은 후에 얻어가는 기획 포인트" desc="내 서비스를 기획할 때 가져가 볼 만한 점이에요.">
+          <DetailCard eyebrow="POINTS" ga="points" title="읽은 후에 얻어가는 기획 포인트" desc="내 서비스를 기획할 때 가져가 볼 만한 점이에요.">
             <ul className="grid gap-3">
               {digest.points.map((p) => (
                 <DetailItem key={p} as="li">

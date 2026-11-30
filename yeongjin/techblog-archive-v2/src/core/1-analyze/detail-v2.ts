@@ -1,5 +1,6 @@
 /**
- * 글 상세 v2 — docs/06_글상세_프롬프트_v2.md 의 출력(lead·points·concepts·tools).
+ * 글 상세 v2 — docs/06_글상세_프롬프트_v2.md 의 출력(overview·concepts·tools·points).
+ * 2026-11-24 이름 통일: 화면·프롬프트·DB·GA 모두 overview / concepts / tools / points (예전 프롬프트의 lead = overview).
  * Claude Code 초기 백필(scripts/run/import-detail-v2.mts)과 이후 Gemini 신규 글 경로가 같은 검사기를 쓴다.
  * 검사기는 형식·개수·문장 수·지어낸 숫자만 본다 — 어떤 개념이 중요한지 같은 내용 판단은 프롬프트(모델)에 맡긴다.
  */
@@ -21,14 +22,14 @@ export const DETAIL_V2_SYSTEM = `너는 기술 블로그 글을 비개발자
 반드시 JSON 객체 하나만 출력한다.
 모든 문장은 존댓말(~해요)로 쓴다.
 
-## lead
+## overview
 
 글을 한눈에 볼 수 있게 정리한다.
 
 - what: 무엇을 했는지
 - why: 왜 했는지
-- how: 어떻게 했는지
-- soWhat: 그래서 어떻게 됐는지
+- actions: 어떻게 했는지
+- results: 그래서 어떻게 됐는지
 
 각 항목은 1~2문장으로 쓴다.
 
@@ -95,17 +96,33 @@ export const detailV2Input = (a: { title: string; company: string; url: string; 
 
 /** 문서 "출력 스키마"와 같은 구조 */
 export const DETAIL_V2_SCHEMA: Schema = obj({
-  lead: obj({ what: str(), why: str(), how: str(), soWhat: str() }),
+  overview: obj({ what: str(), why: str(), actions: str(), results: str() }),
   points: strArr(2, 3),
   concepts: { type: Type.ARRAY, maxItems: "3", items: obj({ term: str(), what: str(), why: str() }) },
   tools: { type: Type.ARRAY, maxItems: "2", items: obj({ name: str(), description: str() }) },
 });
 
 export interface DetailV2 {
-  lead: { what: string; why: string; how: string; soWhat: string };
+  overview: { what: string; why: string; actions: string; results: string };
   points: string[];
   concepts: { term: string; what: string; why: string }[];
   tools: { name: string; description: string }[];
+}
+
+/**
+ * 2026-11-24 전에 만든 결과 파일은 overview 대신 lead, 칸 이름은 actions·results 대신 how·soWhat 이다 — 읽을 때 새 이름으로 맞춘다.
+ * (이름 통일: 프롬프트·DB·GA 모두 overview{what·why·actions·results} / concepts / tools / points)
+ */
+type OldOverview = { what: string; why: string; how?: string; soWhat?: string; actions?: string; results?: string };
+function normalize(raw: unknown): DetailV2 {
+  if (!raw || typeof raw !== "object") return raw as DetailV2;
+  const { lead, overview, ...rest } = raw as Omit<DetailV2, "overview"> & { lead?: OldOverview; overview?: OldOverview };
+  const o = overview ?? lead;
+  if (!o) return raw as DetailV2;
+  return {
+    ...rest,
+    overview: { what: o.what, why: o.why, actions: o.actions ?? o.how ?? "", results: o.results ?? o.soWhat ?? "" },
+  } as DetailV2;
 }
 
 const blank = (v: unknown) => typeof v !== "string" || !v.trim();
@@ -130,14 +147,14 @@ function englishOnNonAcronym(term: string): boolean {
  * allowNumbers: 사람이 원문과 대조해 맞다고 확인한 숫자(예: "1.9 million" → "190만", "서른아홉" → "39")
  */
 export function validateDetailV2(raw: unknown, source: string, allowNumbers: string[] = []): string[] {
-  const d = raw as DetailV2;
+  const d = normalize(raw);
   if (!d || typeof d !== "object") return ["JSON 객체가 아님"];
   const errs: string[] = [];
 
-  const lead = d.lead ?? ({} as DetailV2["lead"]);
-  for (const k of ["what", "why", "how", "soWhat"] as const) {
-    if (blank(lead[k])) errs.push(`lead.${k} 비어 있음`);
-    else if (sentenceCount(lead[k]) > 2) errs.push(`lead.${k} 가 2문장을 넘음`);
+  const ov = d.overview ?? ({} as DetailV2["overview"]);
+  for (const k of ["what", "why", "actions", "results"] as const) {
+    if (blank(ov[k])) errs.push(`overview.${k} 비어 있음`);
+    else if (sentenceCount(ov[k]) > 2) errs.push(`overview.${k} 가 2문장을 넘음`);
   }
 
   if (!Array.isArray(d.points) || d.points.length < 2 || d.points.length > 3) errs.push("points 는 2~3개여야 함");
@@ -163,7 +180,7 @@ export function validateDetailV2(raw: unknown, source: string, allowNumbers: str
   if (dupTool) errs.push(`tools 중복 "${dupTool}"`);
 
   const texts = [
-    ...Object.values(d.lead),
+    ...Object.values(d.overview),
     ...d.points,
     ...d.concepts.flatMap((c) => [c.what, c.why]),
     ...d.tools.map((t) => t.description),
@@ -174,22 +191,23 @@ export function validateDetailV2(raw: unknown, source: string, allowNumbers: str
   return errs;
 }
 
-/** 기존 learning 을 복사해 overview·concepts·tools·detailPromptVersion 만 바꾼다 — 분류·태그·카드 문구는 그대로 */
-export function mergeDetailV2(l: Learning, d: DetailV2): Learning {
+/** 기존 learning 을 복사해 overview·concepts·tools·points·detailPromptVersion 만 바꾼다 — 분류·태그·카드 문구는 그대로 */
+export function mergeDetailV2(l: Learning, raw: DetailV2): Learning {
+  const d = normalize(raw);
   const t = (s: string) => s.trim();
   // 만들었으면 지난 실패 기록(detailError)은 지운다 — 가져오기(import-detail-v2)로 채울 때도 남지 않게
   const { detailError: _done, ...rest } = structuredClone(l);
   return {
     ...rest,
     overview: {
-      what: t(d.lead.what),
-      why: t(d.lead.why),
-      actions: t(d.lead.how),
-      results: t(d.lead.soWhat),
-      takeaways: d.points.map(t),
+      what: t(d.overview.what),
+      why: t(d.overview.why),
+      actions: t(d.overview.actions),
+      results: t(d.overview.results),
     },
     concepts: d.concepts.map((c) => ({ term: t(c.term), what: t(c.what), why: t(c.why) })),
     tools: d.tools.map((x) => ({ name: t(x.name), description: t(x.description) })),
+    points: d.points.map(t),
     detailPromptVersion: 2,
   };
 }

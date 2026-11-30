@@ -14,7 +14,7 @@ export function DetailCard({
   eyebrow: string;
   title: string;
   desc?: string;
-  /** GA content_section 값 — 주면 이 영역이 화면에 보일 때 content_section_view 를 보낸다(reading_guide / before_reading / takeaways) */
+  /** GA content_section 값 — 주면 이 영역이 화면에 보일 때 content_section_view 를 보낸다(overview / concepts / points — 사내 도구 tools 는 개념 박스 안에서 따로 보낸다) */
   ga?: string;
   children: React.ReactNode;
 }) {

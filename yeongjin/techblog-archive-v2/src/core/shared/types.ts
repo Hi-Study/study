@@ -108,13 +108,21 @@ export interface Learning {
   concepts?: Concept[];
   /** 글에 나온 그 회사의 자체 도구·프로그램 — v2 부터. 없으면 화면에서 숨긴다 */
   tools?: ArticleTool[];
+  /**
+   * "읽은 후에 얻어가는 기획 포인트" — 2~3개. 2026-11-24 이름 통일(overview / concepts / tools / points)로
+   * overview.takeaways 에서 여기로 옮겼다. 옮기기 전 글은 overview.takeaways 에 있다 — 읽을 때는 pointsOf() 를 쓴다
+   */
+  points?: string[];
   /** overview·concepts·tools 를 만든 프롬프트 버전 — 없으면 v1(hyeran/techblog-article-detail-prompt.md) */
   detailPromptVersion?: 2;
   /** 상세 요약을 못 만들었을 때 — 이유·시각·실패 횟수(한도 초과는 세지 않음). 성공하면 지운다. 자동 처리는 3번까지 다시 한다 */
   detailError?: { reason: string; at: string; attempts: number };
 }
 
-/** 글 상세 요약 — hyeran/techblog-article-detail-prompt.md 의 summary */
+/** 기획 포인트 — 새 자리(points)가 없으면 예전 자리(overview.takeaways) */
+export const pointsOf = (l: Learning | null | undefined): string[] => l?.points ?? l?.overview?.takeaways ?? [];
+
+/** 글 상세 "한눈에 보기"(overview) — 프롬프트·DB·GA 모두 overview */
 export interface Overview {
   /** 무슨 이야기야? */
   what: string;
@@ -124,8 +132,8 @@ export interface Overview {
   actions: string;
   /** 어떤 결과가 있었어? */
   results: string;
-  /** 그래서 뭘 배울 수 있어? — 최대 3개 */
-  takeaways: string[];
+  /** 예전 자리 — 이제 learning.points. 옮기기 전 글에만 남아 있다(scripts/run/migrate-points.mts) */
+  takeaways?: string[];
 }
 
 /** 글을 이해하는 데 실제로 필요한 개념 하나 — 사전식 정의가 아니라 이 글 안에서의 쓰임 */

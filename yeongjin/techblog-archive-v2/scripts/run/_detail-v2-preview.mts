@@ -1,4 +1,4 @@
-import type { Learning } from "../../src/core/shared/types";
+import { pointsOf, type Learning } from "../../src/core/shared/types";
 
 /** import-detail-v2 --dry 의 결과를 지금(v1) / v2 나란히 보는 HTML 로 만든다 — 혜란 님 검토용 */
 export function previewHtml(items: { id: number; title: string; url: string; before: Learning; after: Learning }[]): string {
@@ -15,13 +15,13 @@ export function previewHtml(items: { id: number; title: string; url: string; bef
           .map(([k, v]) => `<dt>${k}</dt><dd>${e(v)}</dd>`)
           .join("")
       : "<p class=muted>(요약 없음)</p>";
-    const points = (o?.takeaways ?? []).map((t) => `<li>${e(t)}</li>`).join("");
+    const points = pointsOf(l).map((t) => `<li>${e(t)}</li>`).join("");
     const concepts = (l.concepts ?? [])
       .map((c) => `<div class=concept><b>${e(c.term)}</b><p>${e(c.what)}</p><p class=why>${e(c.why)}</p></div>`)
       .join("");
     const tools = (l.tools ?? []).map((t) => `<li><b>${e(t.name)}</b> — ${e(t.description)}</li>`).join("");
     return `<dl>${rows}</dl>
-      <h4>기획 포인트 ${o?.takeaways.length ?? 0}</h4><ul>${points}</ul>
+      <h4>기획 포인트 ${pointsOf(l).length}</h4><ul>${points}</ul>
       <h4>개념 ${l.concepts?.length ?? 0}</h4>${concepts || "<p class=muted>없음</p>"}
       ${v2 ? `<h4>도구·프로그램 ${l.tools?.length ?? 0}</h4>${tools ? `<ul>${tools}</ul>` : "<p class=muted>없음</p>"}` : ""}`;
   };

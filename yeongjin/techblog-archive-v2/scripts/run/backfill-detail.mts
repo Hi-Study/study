@@ -3,7 +3,7 @@ import { htmlToText } from "../../src/core/0-collect/content";
 import { hasGeminiKey } from "../../src/core/shared/ai";
 import { attachDetail } from "../../src/core/pipeline";
 import { listArticles, markIncluded } from "../../src/core/shared/db";
-import type { Learning } from "../../src/core/shared/types";
+import { pointsOf, type Learning } from "../../src/core/shared/types";
 
 // 사용: npm run backfill-detail — 포함된 글 중 상세 v2(detailPromptVersion 2)가 아닌 글만 Gemini 로 만든다
 //   기준: docs/06_글상세_프롬프트_v2.md (한눈에 보기 4칸 + 기획 포인트 + 개념 + 사내 도구)
@@ -40,7 +40,7 @@ for (const a of todo) {
   if (dry) {
     const o = l.overview!;
     log(`      무슨 이야기야? ${o.what}\n      왜 했어? ${o.why}\n      어떻게 했어? ${o.actions}\n      어떤 결과가 있었어? ${o.results}`);
-    for (const t of o.takeaways) log(`      ✓ ${t}`);
+    for (const t of pointsOf(l)) log(`      ✓ ${t}`);
     for (const t of l.tools ?? []) log(`      [도구] ${t.name} — ${t.description}`);
     for (const c of l.concepts ?? []) log(`      [${c.term}]\n        이게 뭐야? ${c.what}\n        이 글에서 왜 나와? ${c.why}`);
   } else {

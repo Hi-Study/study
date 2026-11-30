@@ -78,12 +78,43 @@ export default async function Home() {
 
   return (
     <div>
-      <h1 className="sr-only">관점 아카이브 — 요즘 서비스는 어떤 문제를 기술로 풀고 있을까요?</h1>
-      <TrackSection name="new_articles">
+      {/* 페이지 제목 — 피드·검색·마이와 같은 모양 */}
+      <h1 className="text-2xl font-bold tracking-tight">홈</h1>
+      <TrackSection name="new_articles" className="mt-5">
         <NewArticlesHero slides={slides} />
       </TrackSection>
       {personalRole && <PersonalizedSection role={personalRole} interestLabels={personalInterestLabels} recommendations={personalRecs} />}
 
+      {problems.length > 0 && (
+        <Section name="problem" title="이런 문제를 어떻게 풀었을까요?" sub="서비스가 마주한 문제부터 살펴보세요.">
+          <HomeReadScope>
+            <ProblemRail>
+              {problems.map(({ article, title, summary }) => {
+                const c = companyById(article.companyId);
+                return (
+                  <ProblemCard
+                    key={article.id}
+                    id={article.id}
+                    company={c.name}
+                    color={c.color}
+                    logo={companyLogo(article.companyId)}
+                    title={title}
+                    summary={summary}
+                  />
+                );
+              })}
+            </ProblemRail>
+          </HomeReadScope>
+        </Section>
+      )}
+
+      {techItems.length > 0 && (
+        <Section name="tech" title="요즘 자주 나오는 기술" sub="기술을 고르면 그 기술을 다룬 테크 블로그 글을 모아 보여드려요.">
+          <TechExplorer items={techItems} />
+        </Section>
+      )}
+
+      {/* 경험 분류는 홈 맨 아래 섹션 (2026-11-24) */}
       <Section
         name="experience"
         title="우리 사용자에게 어떤 경험을 주고 싶나요?"
@@ -117,35 +148,6 @@ export default async function Home() {
           </p>
         )}
       </Section>
-
-      {problems.length > 0 && (
-        <Section name="problem" title="이런 문제를 어떻게 풀었을까요?" sub="서비스가 마주한 문제부터 살펴보세요.">
-          <HomeReadScope>
-            <ProblemRail>
-              {problems.map(({ article, title, summary }) => {
-                const c = companyById(article.companyId);
-                return (
-                  <ProblemCard
-                    key={article.id}
-                    id={article.id}
-                    company={c.name}
-                    color={c.color}
-                    logo={companyLogo(article.companyId)}
-                    title={title}
-                    summary={summary}
-                  />
-                );
-              })}
-            </ProblemRail>
-          </HomeReadScope>
-        </Section>
-      )}
-
-      {techItems.length > 0 && (
-        <Section name="tech" title="요즘 자주 나오는 기술" sub="기술을 고르면 그 기술을 다룬 테크 블로그 글을 모아 보여드려요.">
-          <TechExplorer items={techItems} />
-        </Section>
-      )}
 
       <Link
         href="/feed"

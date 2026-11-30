@@ -4,7 +4,7 @@ import path from "node:path";
 import { htmlToText } from "../../src/core/0-collect/content";
 import { mergeDetailV2, validateDetailV2 } from "../../src/core/1-analyze/detail-v2";
 import { getArticle, markIncluded } from "../../src/core/shared/db";
-import type { Learning } from "../../src/core/shared/types";
+import { pointsOf, type Learning } from "../../src/core/shared/types";
 import { allowNumbersFor, arg, readJsonl, type OutputLine } from "./_detail-v2-io.mts";
 import { previewHtml } from "./_detail-v2-preview.mts";
 
@@ -64,7 +64,7 @@ if (dry) {
     log(`  [지금] 무슨 이야기야? ${before.overview?.what ?? "(없음)"}`);
     log(`  [지금] 개념: ${(before.concepts ?? []).map((c) => c.term).join(", ") || "(없음)"}`);
     log(`  [v2] 무엇을: ${o.what}\n  [v2] 왜: ${o.why}\n  [v2] 어떻게: ${o.actions}\n  [v2] 그래서: ${o.results}`);
-    for (const t of o.takeaways) log(`  [v2] ✓ ${t}`);
+    for (const t of pointsOf(after)) log(`  [v2] ✓ ${t}`);
     for (const c of after.concepts ?? []) log(`  [v2] 개념 ${c.term}\n         뭐야? ${c.what}\n         왜 나와? ${c.why}`);
     for (const t of after.tools ?? []) log(`  [v2] 도구 ${t.name} — ${t.description}`);
   }

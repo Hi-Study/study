@@ -22,6 +22,7 @@
     "export-detail-v2": "tsx scripts/run/export-detail-v2-input.mts",
     "validate-detail-v2": "tsx scripts/check/validate-detail-v2.mts",
     "import-detail-v2": "tsx scripts/run/import-detail-v2.mts",
+    "migrate-points": "tsx scripts/run/migrate-points.mts",
     "verify-detail-v2": "tsx scripts/check/verify-detail-v2.mts",
     "check-detail-prompt": "tsx scripts/check/check-detail-prompt.mts",
     "audit": "tsx scripts/check/audit.mts",
