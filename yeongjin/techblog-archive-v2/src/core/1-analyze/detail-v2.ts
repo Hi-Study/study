@@ -6,7 +6,7 @@
  */
 import { Type, type Schema } from "@google/genai";
 import { obj, str, strArr } from "../shared/ai";
-import type { Learning } from "../shared/types";
+import type { DetailSource, Learning } from "../shared/types";
 import { numbersIn } from "./guide-gate";
 
 /** 문장 수 — 마침표·물음표·느낌표 뒤 띄어쓰기로만 나눈다("키워봐요 적금"처럼 '요' 뒤 띄어쓰기는 문장 끝이 아니다) */
@@ -191,8 +191,11 @@ export function validateDetailV2(raw: unknown, source: string, allowNumbers: str
   return errs;
 }
 
-/** 기존 learning 을 복사해 overview·concepts·tools·points·detailPromptVersion 만 바꾼다 — 분류·태그·카드 문구는 그대로 */
-export function mergeDetailV2(l: Learning, raw: DetailV2): Learning {
+/**
+ * 기존 learning 을 복사해 overview·concepts·tools·points·detailPromptVersion·detailSource 만 바꾼다 — 분류·태그·카드 문구는 그대로.
+ * source: 누가 어떤 모델로 만들었는지 — 자동 처리든 손 백필이든 꼭 넘긴다(다시 백필할 글을 고를 때 쓴다)
+ */
+export function mergeDetailV2(l: Learning, raw: DetailV2, source: Omit<DetailSource, "at">): Learning {
   const d = normalize(raw);
   const t = (s: string) => s.trim();
   // 만들었으면 지난 실패 기록(detailError)은 지운다 — 가져오기(import-detail-v2)로 채울 때도 남지 않게
@@ -209,5 +212,6 @@ export function mergeDetailV2(l: Learning, raw: DetailV2): Learning {
     tools: d.tools.map((x) => ({ name: t(x.name), description: t(x.description) })),
     points: d.points.map(t),
     detailPromptVersion: 2,
+    detailSource: { by: t(source.by), model: t(source.model), at: new Date().toISOString() },
   };
 }

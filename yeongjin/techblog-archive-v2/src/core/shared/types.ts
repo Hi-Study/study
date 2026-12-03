@@ -115,8 +115,24 @@ export interface Learning {
   points?: string[];
   /** overview·concepts·tools 를 만든 프롬프트 버전 — 없으면 v1(hyeran/techblog-article-detail-prompt.md) */
   detailPromptVersion?: 2;
+  /**
+   * overview·concepts·tools·points 를 누가 어떤 모델로 만들었는지 — 2026-12-03 부터 기록.
+   * 자동 처리는 by "자동 처리", 손으로 가져온 백필(import-detail-v2)은 넣은 사람 이름. 없으면 기록 전에 만든 글.
+   * 다시 백필할 글을 고를 때 쓴다(예: model 이 gemini 로 시작하는 글).
+   */
+  detailSource?: DetailSource;
   /** 상세 요약을 못 만들었을 때 — 이유·시각·실패 횟수(한도 초과는 세지 않음). 성공하면 지운다. 자동 처리는 3번까지 다시 한다 */
   detailError?: { reason: string; at: string; attempts: number };
+}
+
+/** 글 상세 요약을 만든 사람·모델·시각 */
+export interface DetailSource {
+  /** "자동 처리" 또는 백필한 사람 이름 */
+  by: string;
+  /** 예: gemini-flash-lite-latest, claude-opus-5.5 */
+  model: string;
+  /** 만든(넣은) 시각 ISO */
+  at: string;
 }
 
 /** 기획 포인트 — 새 자리(points)가 없으면 예전 자리(overview.takeaways) */

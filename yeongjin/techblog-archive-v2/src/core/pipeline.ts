@@ -10,7 +10,7 @@ import { analyzeArticle, buildDetail, buildReadingGuide, gateArticle } from "./1
 import { mergeDetailV2 } from "./1-analyze/detail-v2";
 import { classifyExperience, classifyFromGuide } from "./2-classify/classify";
 import { EXPERIENCE_META } from "./2-classify/taxonomy";
-import { hasGeminiKey, isQuota } from "./shared/ai";
+import { DETAIL_MODEL, hasGeminiKey, isQuota } from "./shared/ai";
 import { getArticle, listArticles, markExcluded, markIncluded, missingDetail, saveGuide } from "./shared/db";
 import type { ArticleRow, Learning, ReadingGuide } from "./shared/types";
 
@@ -60,8 +60,8 @@ export async function attachDetail(
       return "kept";
     }
     const d = r.detail;
-    // overview·concepts·tools·detailPromptVersion 네 칸을 한 번에 — 나머지 learning 은 그대로
-    Object.assign(l, mergeDetailV2(l, d));
+    // overview·concepts·tools·points·detailPromptVersion·detailSource 를 한 번에 — 나머지 learning 은 그대로
+    Object.assign(l, mergeDetailV2(l, d, { by: "자동 처리", model: DETAIL_MODEL }));
     delete l.detailError;
     log(
       `    상세 요약 v2 · 개념 ${d.concepts.length}개: ${d.concepts.map((c) => c.term).join(", ") || "없음"}` +

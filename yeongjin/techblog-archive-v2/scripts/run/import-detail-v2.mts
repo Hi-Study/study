@@ -8,15 +8,22 @@ import { pointsOf, type Learning } from "../../src/core/shared/types";
 import { allowNumbersFor, arg, readJsonl, type OutputLine } from "./_detail-v2-io.mts";
 import { previewHtml } from "./_detail-v2-preview.mts";
 
-// 사용: npm run import-detail-v2 -- --dry  (먼저 꼭 미리 보기)
+// 사용: npm run import-detail-v2 -- --by=혜란 --model=claude-opus-5.5 --dry  (먼저 꼭 미리 보기)
+//   --by=이름  --model=모델  꼭 넣는다 — 누가 어떤 모델로 만들었는지 learning.detailSource 에 남는다
 //   --input=data/detail-v2/output.jsonl  가져올 파일   --ids=8,22  일부만   --force  이미 v2 인 글도 다시
 //   --dry  DB 를 바꾸지 않고 바뀔 내용만 보여 준다 — data/detail-v2/preview.html 에 지금/v2 비교 화면도 만든다
-// learning 전체를 덮어쓰지 않는다 — overview·concepts·tools·detailPromptVersion 만 바꾸고 나머지는 그대로 둔다.
+// learning 전체를 덮어쓰지 않는다 — overview·concepts·tools·points·detailPromptVersion·detailSource 만 바꾸고 나머지는 그대로 둔다.
 // 저장 전에 지금 learning 을 data/detail-v2/backups/ 에 남긴다(되돌릴 때 이 파일을 쓴다).
 const file = arg("input") ?? "data/detail-v2/output.jsonl";
 const ids = arg("ids")?.split(",").map(Number);
 const dry = process.argv.includes("--dry");
 const force = process.argv.includes("--force");
+const by = arg("by")?.trim();
+const model = arg("model")?.trim();
+if (!by || !model) {
+  log("✗ --by=이름 --model=모델 을 넣어 주세요. 예) --by=혜란 --model=claude-opus-5.5");
+  process.exit(1);
+}
 
 const { rows, errors } = readJsonl<OutputLine>(file);
 if (errors.length) {
@@ -51,7 +58,7 @@ for (const r of todo) {
     failed.push(`#${r.id} ${errs.join(" / ")}`);
     continue;
   }
-  ready.push({ id: r.id, title: a.title, url: a.url, before: a.learning, after: mergeDetailV2(a.learning, r.detail) });
+  ready.push({ id: r.id, title: a.title, url: a.url, before: a.learning, after: mergeDetailV2(a.learning, r.detail, { by, model }) });
 }
 
 if (dry) {

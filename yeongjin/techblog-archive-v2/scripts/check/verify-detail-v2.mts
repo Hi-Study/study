@@ -18,6 +18,17 @@ for (const a of rows.filter((x) => x.learning?.detailPromptVersion !== 2).sort((
   const count = e ? (e.attempts >= 3 ? "3번 실패(자동 재시도 끝)" : `실패 ${e.attempts}번(한도 초과 제외)`) : "";
   log(`    #${a.id} ${e ? `${count} · 마지막 ${e.at.slice(0, 16)} ${e.reason}` : "이유 기록 없음(기록 기능 이전 실패)"}`);
 }
+// 누가 어떤 모델로 만들었는지(learning.detailSource) — 다시 백필할 글을 고를 때 본다
+const bySource = new Map<string, number[]>();
+for (const a of v2) {
+  const s = a.learning!.detailSource;
+  const key = s ? `${s.by} · ${s.model}` : "기록 없음";
+  bySource.set(key, [...(bySource.get(key) ?? []), a.id]);
+}
+log(`  만든 사람 · 모델:`);
+for (const [key, list] of [...bySource].sort((x, y) => y[1].length - x[1].length)) {
+  log(`    ${key} ${list.length}건${key.includes("gemini") || key === "기록 없음" ? `: ${list.sort((x, y) => x - y).join(",")}` : ""}`);
+}
 log(`  요약 없는 v2: ${noOverview.join(",") || "없음"}`);
 log(`  분류·태그·카드 문구가 빠진 v2: ${lostMeta.join(",") || "없음"}`);
 log(`  도구가 있는 글 ${withTools.length}건: ${withTools.map((a) => `#${a.id} ${a.learning!.tools!.map((t) => t.name).join("/")}`).join(", ") || "없음"}`);
