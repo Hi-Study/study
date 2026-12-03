@@ -113,7 +113,7 @@ export interface Learning {
    * overview.takeaways 에서 여기로 옮겼다. 옮기기 전 글은 overview.takeaways 에 있다 — 읽을 때는 pointsOf() 를 쓴다
    */
   points?: string[];
-  /** overview·concepts·tools 를 만든 프롬프트 버전 — 없으면 v1(hyeran/techblog-article-detail-prompt.md) */
+  /** overview·concepts·tools 를 만든 프롬프트 버전 — 없으면 예전 v1 프롬프트로 만든 글 */
   detailPromptVersion?: 2;
   /**
    * overview·concepts·tools·points 를 누가 어떤 모델로 만들었는지 — 2026-12-03 부터 기록.
