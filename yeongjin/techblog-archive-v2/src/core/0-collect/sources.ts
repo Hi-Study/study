@@ -6,7 +6,7 @@ import * as cheerio from "cheerio";
 import { XMLParser } from "fast-xml-parser";
 import { COMPANIES } from "./companies";
 import { cleanHtml, extractMainHtml, htmlToText } from "./content";
-import { insertArticle } from "../shared/db";
+import { getArticleIdByUrl, insertArticle } from "../shared/db";
 import type { Company } from "../shared/types";
 
 const UA = "Mozilla/5.0 (techblog-perspective local demo)";
@@ -124,6 +124,8 @@ export async function readListPage(c: Company, limit: number): Promise<FeedItem[
   const out: FeedItem[] = [];
   for (const u of urls.slice(0, limit)) {
     try {
+      // 이미 저장된 글은 원문 페이지를 다시 받지 않는다
+      if (await getArticleIdByUrl(u)) continue;
       const item = await readArticlePage(u);
       const d = dateOf.get(u);
       if (d) item.publishedAt = new Date(d).toISOString();
@@ -166,6 +168,8 @@ export async function collectFeeds(perCompany: number, log: (m: string) => void,
       let n = 0;
       for (const it of items) {
         if (!it.url || !it.title) continue;
+        // 이미 저장된 글은 원문 본문을 다시 받지 않는다 (저장도 어차피 건너뛰므로 요청만 낭비된다)
+        if (await getArticleIdByUrl(it.url)) continue;
         const html = await ensureFullContent(it.url, it.html);
         const id = await insertArticle({ companyId: c.id, title: it.title, url: it.url, publishedAt: it.publishedAt, contentHtml: html });
         if (id) n++;
